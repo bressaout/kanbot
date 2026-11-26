@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanbot — taskboard multiagente</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <div class="pagina">
+    <h1>🤖 Kanbot <small>taskboard multiagente</small></h1>
+
+    <div id="mensagem" role="status" aria-live="polite" hidden></div>
+
+    <!-- 1. ADICIONAR -->
+    <form id="form-tarefa" class="adicionar" novalidate>
+      <input type="text" id="titulo" maxlength="80" placeholder="Digite uma tarefa…" aria-label="Título da tarefa">
+      <button type="submit" class="primario">➕ Adicionar</button>
+      <div class="linha-chips">
+        <span class="suave">Precisa de:</span>
+        <span id="chips" class="chips"></span>
+      </div>
+      <details class="opcao">
+        <summary>Código manual</summary>
+        <input type="text" id="codigo" inputmode="numeric" placeholder="automático" aria-label="Código (opcional)">
+      </details>
+    </form>
+
+    <!-- 2. AGENTES -->
+    <div id="agentes" class="agentes"></div>
+
+    <!-- 3. AÇÕES -->
+    <div class="acoes">
+      <button id="btn-passo" class="primario grande">🎯 Dar tarefa a um agente</button>
+      <button id="btn-auto" class="grande" aria-pressed="false">▶ Modo automático</button>
+      <div class="desfazer">
+        <button id="btn-desfazer">↩️ Desfazer</button>
+        <span id="ultimo" class="suave"></span>
+      </div>
+    </div>
+
+    <!-- 4. QUADRO -->
+    <div class="quadro">
+      <div class="coluna">
+        <h2>⏳ Esperando <span id="selo-fila" class="selo">0</span></h2>
+        <div id="col-fila"></div>
+      </div>
+      <div class="coluna">
+        <h2>⚙️ Fazendo <span id="selo-fazendo" class="selo">0</span></h2>
+        <div id="col-fazendo"></div>
+      </div>
+      <div class="coluna">
+        <h2>🏁 Finalizadas <span id="selo-finalizadas" class="selo">0</span></h2>
+        <div id="resumo-finalizadas" class="suave resumo"></div>
+        <div id="col-finalizadas"></div>
+      </div>
+    </div>
+
+    <!-- EXTRAS (fechados) -->
+    <details class="extra">
+      <summary>🔎 Buscar tarefa por código</summary>
+      <form id="form-busca" class="linha" novalidate>
+        <input type="text" id="busca-codigo" inputmode="numeric" placeholder="ex.: 101" aria-label="Código para buscar">
+        <button type="submit" class="primario">Buscar</button>
+      </form>
+      <div id="resultado-busca" class="caixa" hidden></div>
+    </details>
+
+    <details class="extra">
+      <summary>🌳 Árvore dos códigos</summary>
+      <p class="suave">Menores à esquerda, maiores à direita. O caminho da última busca ou inserção fica em amarelo.</p>
+      <div id="info-arvore" class="suave"></div>
+      <div id="desenho-arvore" class="desenho"></div>
+    </details>
+
+    <details class="extra">
+      <summary>📚 Pilha do desfazer</summary>
+      <p class="suave">O de cima é o último movimento e é o primeiro a ser desfeito.</p>
+      <div id="vista-pilha" class="pilha-vista"></div>
+    </details>
+
+    <details class="extra">
+      <summary>📜 Histórico</summary>
+      <div id="tabela-historico"></div>
+    </details>
+
+    <details class="extra">
+      <summary>🧪 Testes</summary>
+      <button id="btn-testes" class="primario">Executar testes</button>
+      <div id="resumo-testes" class="caixa" hidden></div>
+      <div id="lista-testes"></div>
+    </details>
+  </div>
+
+  <!-- POPUP: configurar agente -->
+  <dialog id="dialogo-config">
+    <div class="dialogo-corpo">
+      <div id="conteudo-config"></div>
+      <div class="botoes-dialogo">
+        <span id="config-status" class="suave"></span>
+        <button id="btn-fechar-config" class="primario">Pronto</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/estruturas.js"></script>
+  <script src="js/sistema.js"></script>
+  <script src="js/testes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
