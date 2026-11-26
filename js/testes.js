@@ -325,6 +325,57 @@ function executarTestes() {
     return "Falhou → Cancelada → Feito";
   });
 
+  /* ---------- Tentar de novo: a tarefa não repete o agente que falhou ---------- */
+  teste("Tentar de novo: a tarefa vai para outro agente, não repete o que falhou", () => {
+    const s = new Sistema();
+    s.criarTarefa("Pesquisar", "101", ["busca"]);
+    const primeira = s.proximoPasso(); // GPTinho (não tem busca) falha
+    igual(primeira.agente.nome + ":" + primeira.falhou, "GPTinho:true", "1ª tentativa");
+    s.tentarDeNovo(101);
+    const segunda = s.proximoPasso(); // GPTinho continua livre, mas é pulado
+    igual(segunda.agente.nome, "Gemininho", "2ª tentativa");
+    igual(segunda.falhou, false, "falhou");
+    return "GPTinho falhou, depois o Gemininho (que tem 🔍) fez";
+  });
+  function sistemaComSoOAgenteQueFalhouLivre() {
+    const s = new Sistema();
+    s.criarTarefa("A", "102"); s.criarTarefa("B", "103");
+    s.criarTarefa("Pesquisar", "101", ["busca"]);
+    s.proximoPasso(); // 102 -> GPTinho
+    s.proximoPasso(); // 103 -> Gemininho
+    s.proximoPasso(); // 101 -> Claudin (não tem busca): falha
+    s.tentarDeNovo(101);
+    return s; // só o Claudin está livre, e ele já falhou na 101
+  }
+  teste("Tentar de novo: se só o agente que falhou está livre, a tarefa espera", () => {
+    const s = sistemaComSoOAgenteQueFalhouLivre();
+    igual(s.podeDarProximoPasso(), false, "pode dar passo");
+    deveFalhar(() => s.proximoPasso(), "já falharam");
+    igual(s.backlog.paraLista(), [101], "a tarefa continua na fila");
+    s.concluirTarefa(103); // o Gemininho (tem busca) fica livre
+    igual(s.podeDarProximoPasso(), true, "pode dar passo");
+    const r = s.proximoPasso();
+    igual(r.agente.nome + ":" + r.falhou, "Gemininho:false", "quem pegou");
+    return "Esperou o Gemininho ficar livre";
+  });
+  teste("Tentar de novo: agente que falhou volta a ser elegível depois de ganhar a ferramenta", () => {
+    const s = sistemaComSoOAgenteQueFalhouLivre();
+    igual(s.podeDarProximoPasso(), false, "antes de configurar");
+    s.configurarAgente("A3", "profundo", ["codigo", "escrita", "arquivos", "busca"]);
+    igual(s.podeDarProximoPasso(), true, "depois de configurar");
+    const r = s.proximoPasso();
+    igual(r.agente.nome + ":" + r.falhou, "Claudin:false", "quem pegou");
+  });
+  teste("Tentar de novo: desfazer uma falha tira o agente da lista de quem falhou", () => {
+    const s = new Sistema();
+    s.criarTarefa("Pesquisar", "101", ["busca"]);
+    s.proximoPasso(); // GPTinho falha
+    igual(s.tarefas.get(101).falharam, ["A1"], "depois de falhar");
+    s.desfazer();
+    igual(s.tarefas.get(101).falharam, [], "depois de desfazer");
+    igual(s.proximoPasso().agente.nome, "GPTinho", "volta a ser o primeiro livre");
+  });
+
   /* ---------- A árvore participa das funcionalidades (não é só desenho) ---------- */
   function sistemaComEspiaNaArvore() {
     const s = new Sistema();

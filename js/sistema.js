@@ -169,7 +169,7 @@ class Sistema {
     }
     const exigidas = this._validarFerramentas(requisitos);
     const codigo = this._definirCodigo(textoCodigo);
-    const tarefa = { codigo, titulo: texto, requisitos: exigidas, status: STATUS.FILA, agente: null, faltando: [] };
+    const tarefa = { codigo, titulo: texto, requisitos: exigidas, status: STATUS.FILA, agente: null, faltando: [], falharam: [] };
 
     const caminhoInsercao = this.arvoreCodigos.inserir(codigo); // ÁRVORE
     this.tarefas.set(codigo, tarefa); // DICIONÁRIO
@@ -185,15 +185,32 @@ class Sistema {
     return this.tarefas.get(this.backlog.primeiro());
   }
 
-  _agenteLivre() {
+  temAgenteLivre() {
+    return [...this.agentes.values()].some((a) => a.tarefa === null);
+  }
+
+  _ferramentasQueFaltam(agente, tarefa) {
+    return tarefa.requisitos.filter((r) => !agente.ferramentas.includes(r));
+  }
+
+  /**
+   * Primeiro agente livre que pode receber a tarefa. Um agente que já falhou nela
+   * é pulado, a não ser que agora tenha todas as ferramentas exigidas.
+   */
+  _agenteParaTarefa(tarefa) {
     for (const agente of this.agentes.values()) {
-      if (agente.tarefa === null) return agente;
+      if (agente.tarefa !== null) continue;
+      const jaFalhou = tarefa.falharam.includes(agente.codigo);
+      if (jaFalhou && this._ferramentasQueFaltam(agente, tarefa).length > 0) continue;
+      return agente;
     }
     return null;
   }
 
-  temAgenteLivre() {
-    return this._agenteLivre() !== null;
+  /** Dá para entregar agora a primeira tarefa do backlog a algum agente? */
+  podeDarProximoPasso() {
+    if (this.backlog.vazia()) return false;
+    return this._agenteParaTarefa(this.proximaDoBacklog()) !== null;
   }
 
   /**
@@ -202,20 +219,26 @@ class Sistema {
    * (e o agente continua livre).
    */
   proximoPasso() {
-    this.backlog.primeiro(); // falha com mensagem clara se a fila estiver vazia
-    const agente = this._agenteLivre();
+    const proxima = this.proximaDoBacklog(); // falha com mensagem clara se a fila estiver vazia
+    const agente = this._agenteParaTarefa(proxima);
     if (agente === null) {
-      throw this._erro("Todos os agentes estão ocupados. Conclua uma tarefa para liberar alguém.");
+      if (!this.temAgenteLivre()) {
+        throw this._erro("Todos os agentes estão ocupados. Conclua uma tarefa para liberar alguém.");
+      }
+      throw this._erro(
+        `Os agentes livres já falharam na tarefa #${proxima.codigo} e ainda não têm as ferramentas. ` +
+        "Espere outro agente ficar livre ou configure as ferramentas (⚙️).");
     }
     const codigo = this.backlog.desenfileirar(); // FILA (do início)
     const tarefa = this.tarefas.get(codigo);
     tarefa.agente = agente.codigo;
 
-    const faltando = tarefa.requisitos.filter((r) => !agente.ferramentas.includes(r));
+    const faltando = this._ferramentasQueFaltam(agente, tarefa);
     if (faltando.length > 0) {
       tarefa.status = STATUS.FALHOU;
       tarefa.fim = ++this.ordemFim;
       tarefa.faltando = faltando;
+      tarefa.falharam.push(agente.codigo); // lembra quem falhou, para a próxima tentativa ser com outro
       this.falhadas.push(codigo); // LISTA
       this.pilhaDesfazer.empilhar({ tipo: "falhar", codigo, agente: agente.codigo, faltando });
       const nomes = faltando.map((f) => FERRAMENTAS[f].emoji + " " + FERRAMENTAS[f].nome).join(", ");
@@ -338,6 +361,8 @@ class Sistema {
         agente.tarefa = null;
       } else {
         this.falhadas = this.falhadas.filter((c) => c !== acao.codigo);
+        const posicao = tarefa.falharam.lastIndexOf(acao.agente);
+        if (posicao >= 0) tarefa.falharam.splice(posicao, 1); // essa falha foi desfeita
       }
       this.backlog.devolverAoInicio(acao.codigo);
       tarefa.status = STATUS.FILA;

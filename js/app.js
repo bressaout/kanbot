@@ -167,6 +167,7 @@ $("btn-desfazer").addEventListener("click", () => {
 
 const trabalho = new Map(); // código da tarefa -> { total, restante } (segundos)
 let temporizador = null;
+let avisoDeEspera = null; // tarefa já avisada como "esperando um agente capaz", para não repetir a mensagem
 
 function tique() {
   let mudou = false;
@@ -195,10 +196,18 @@ function tique() {
   }
 
   // 2. agentes livres pegam, na ordem, as primeiras tarefas da fila
-  while (!sistema.backlog.vazia() && sistema.temAgenteLivre()) {
+  while (sistema.podeDarProximoPasso()) {
     avisarPasso(sistema.proximoPasso());
     mudou = true;
   }
+
+  // a primeira da fila pode ficar esperando um agente que consiga fazê-la (os livres já falharam nela)
+  const travada = !sistema.backlog.vazia() && sistema.temAgenteLivre() && !sistema.podeDarProximoPasso();
+  const codigoTravado = travada ? sistema.proximaDoBacklog().codigo : null;
+  if (codigoTravado !== null && codigoTravado !== avisoDeEspera) {
+    mostrarMensagem(`⏳ A tarefa #${codigoTravado} espera um agente que consiga fazê-la (os livres já falharam nela).`, "erro");
+  }
+  avisoDeEspera = codigoTravado;
 
   if (mudou) {
     atualizarTudo();

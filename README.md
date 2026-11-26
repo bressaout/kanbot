@@ -34,7 +34,7 @@ Os mesmos testes também rodam dentro do sistema, na seção **🧪 Testes**.
 
 1. Digite uma tarefa e, se quiser, marque em **Precisa de:** as ferramentas que o agente precisa ter. Clique em **Adicionar** (o código é gerado sozinho; o "Código manual" é opcional).
 2. **Dar tarefa a um agente:** a primeira tarefa da fila (⏳ *Esperando*) vai para o primeiro agente livre. **Se o agente não tiver alguma ferramenta exigida, a tarefa falha** e vai para a coluna 🏁 *Finalizadas* com o estado 💥 *Falhou*, e o agente continua livre.
-3. Numa tarefa que falhou, depois de configurar as ferramentas do agente, use **🔁 Tentar de novo** (ela volta para o final da fila).
+3. A tarefa lembra **quem já falhou nela**: ao tentar de novo, ela vai para outro agente. Se só o agente que falhou estiver livre, ela espera na fila (a menos que ele tenha ganhado a ferramenta no ⚙️). Numa tarefa que falhou, depois de configurar as ferramentas do agente, use **🔁 Tentar de novo** (ela volta para o final da fila).
 4. **✅ Concluir** libera o agente. **💀 Matar** cancela a tarefa (🛑 *Cancelada*, em vermelho) e também libera o agente. Os três finais (✅ Feito, 🛑 Cancelada e 💥 Falhou) aparecem na mesma coluna *Finalizadas*, na ordem em que terminaram.
 5. **Modo automático:** um timer faz os agentes pegarem tarefas da fila sozinhos e concluírem depois de alguns segundos (a barra mostra o progresso). O **nível de pensamento** define o tempo: ⚡ Rápido 2–4 s, 🧠 Normal 3–7 s, 🔮 Profundo 6–10 s. O nível também muda o visual do cartão do agente.
 6. **↩️ Desfazer** desfaz o último movimento (pegar, falhar, concluir, matar ou tentar de novo). Ao lado do botão aparece qual seria o movimento desfeito (topo da pilha).
@@ -77,7 +77,7 @@ css/estilo.css    aparência
 js/estruturas.js  Pilha, Fila e Árvore Binária de Busca
 js/sistema.js     regras do Kanbot (liga as estruturas)
 js/app.js         ligação entre as telas e as regras
-js/testes.js      testes automáticos (55 casos)
+js/testes.js      testes automáticos (59 casos)
 ```
 
 ## Uso de IA
