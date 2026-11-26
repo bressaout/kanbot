@@ -20,7 +20,7 @@ Os agentes são **simulados por regras** (não usam IA nem API), e o foco do tra
 **Opção 1 (mais simples):** baixe o projeto e abra o arquivo `index.html` no navegador (duplo clique).
 Não precisa instalar nada nem ter internet.
 
-**Opção 2:** acesse a versão online: _colar aqui o link do GitHub Pages_.
+**Opção 2:** acesse a versão online: https://bressaout.github.io/kanbot/
 
 **Testes pelo terminal (opcional, precisa do Node.js):**
 
