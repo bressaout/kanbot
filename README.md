@@ -39,7 +39,8 @@ Os mesmos testes também rodam dentro do sistema, na seção **🧪 Testes**.
 5. **Modo automático:** um timer faz os agentes pegarem tarefas da fila sozinhos e concluírem depois de alguns segundos (a barra mostra o progresso). O **nível de pensamento** define o tempo: ⚡ Rápido 2–4 s, 🧠 Normal 3–7 s, 🔮 Profundo 6–10 s. O nível também muda o visual do cartão do agente.
 6. **↩️ Desfazer** desfaz o último movimento (pegar, falhar, concluir, matar ou tentar de novo). Ao lado do botão aparece qual seria o movimento desfeito (topo da pilha).
 7. Clique na **⚙️** no canto de cada agente para abrir o popup e mudar o nível de pensamento e as ferramentas dele.
-8. Nas seções fechadas embaixo: **🔎 Buscar tarefa por código** (usa a árvore), **🌳 Árvore dos códigos**, **📚 Pilha do desfazer**, **📜 Histórico** e **🧪 Testes**.
+8. **🔎 Buscar tarefa pelo código** (no topo da tela): a busca percorre a árvore binária e mostra o caminho. O resultado aparece como cartão da tarefa, com os mesmos botões do quadro (Concluir, Matar, Tentar de novo), então dá para agir na tarefa direto pela busca.
+9. Nas seções fechadas embaixo: **🌳 Árvore dos códigos** (desenho com o caminho da última busca), **📚 Pilha do desfazer**, **📜 Histórico** e **🧪 Testes**.
 
 Cores: tarefa esperando é amarela, em andamento fica na cor do agente (azul, roxo ou laranja), concluída é verde,
 cancelada é vermelha e falha é cinza.
@@ -52,7 +53,7 @@ cancelada é vermelha e falha é cinza.
 | Acessar tarefa pelo código e agente pelo código | **Dicionário** (`Map`) | Liga o código diretamente aos dados |
 | Backlog: tarefas atendidas por ordem de chegada | **Fila** (FIFO) | A primeira tarefa criada deve ser a primeira entregue a um agente |
 | Desfazer movimentações do quadro | **Pilha** (LIFO) | A última movimentação deve ser a primeira desfeita |
-| Buscar tarefa por código | **Árvore binária de busca** | Cada comparação descarta metade da árvore, sem varrer tudo |
+| Buscar tarefa por código; checar código repetido ao criar; localizar a tarefa em Concluir, Matar e Tentar de novo | **Árvore binária de busca** | Cada comparação descarta metade da árvore, sem varrer tudo |
 
 ### Operações implementadas (`js/estruturas.js`)
 
@@ -76,7 +77,7 @@ css/estilo.css    aparência
 js/estruturas.js  Pilha, Fila e Árvore Binária de Busca
 js/sistema.js     regras do Kanbot (liga as estruturas)
 js/app.js         ligação entre as telas e as regras
-js/testes.js      testes automáticos (52 casos)
+js/testes.js      testes automáticos (55 casos)
 ```
 
 ## Uso de IA

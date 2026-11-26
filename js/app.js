@@ -126,33 +126,33 @@ $("btn-passo").addEventListener("click", () => {
   });
 });
 
-$("col-fazendo").addEventListener("click", (e) => {
-  const botao = e.target.closest("button[data-concluir], button[data-matar]");
+/**
+ * Botões dos cartões (Concluir, Matar, Tentar de novo). Funcionam tanto no quadro
+ * quanto no resultado da busca por código, que localiza a tarefa pela árvore.
+ */
+function acaoDoCartao(e) {
+  const botao = e.target.closest("button[data-concluir], button[data-matar], button[data-retry]");
   if (!botao) return;
   tentar(() => {
     if (botao.dataset.concluir) {
       const { tarefa, agente } = sistema.concluirTarefa(botao.dataset.concluir);
       codigoDestacado = tarefa.codigo;
       mostrarMensagem(`✅ ${agente.nome} terminou a tarefa #${tarefa.codigo} e está livre.`);
-    } else {
+    } else if (botao.dataset.matar) {
       const { tarefa, agente } = sistema.cancelarTarefa(botao.dataset.matar);
       codigoDestacado = tarefa.codigo;
       mostrarMensagem(`🛑 Tarefa #${tarefa.codigo} cancelada. ${agente.nome} está livre.`, "erro");
+    } else {
+      const { tarefa } = sistema.tentarDeNovo(botao.dataset.retry);
+      codigoDestacado = tarefa.codigo;
+      mostrarMensagem(`🔁 Tarefa #${tarefa.codigo} voltou para o final da fila.`);
     }
     atualizarTudo();
   });
-});
+}
+["col-fazendo", "col-finalizadas", "resultado-busca"].forEach((id) =>
+  $(id).addEventListener("click", acaoDoCartao));
 
-$("col-finalizadas").addEventListener("click", (e) => {
-  const botao = e.target.closest("button[data-retry]");
-  if (!botao) return;
-  tentar(() => {
-    const { tarefa } = sistema.tentarDeNovo(botao.dataset.retry);
-    codigoDestacado = tarefa.codigo;
-    mostrarMensagem(`🔁 Tarefa #${tarefa.codigo} voltou para o final da fila.`);
-    atualizarTudo();
-  });
-});
 
 $("btn-desfazer").addEventListener("click", () => {
   tentar(() => {
@@ -253,46 +253,51 @@ function nomeDoAgente(tarefa) {
   return tarefa.agente ? escapar(sistema.agentes.get(tarefa.agente).nome) : "";
 }
 
+/**
+ * Cartão completo de uma tarefa, com a cor e os botões do estado em que ela está.
+ * Esperando = amarelo | Fazendo = cor do agente | Feito = verde | Cancelada = vermelho | Falhou = cinza
+ */
+function cartaoDaTarefa(t, { proxima = false } = {}) {
+  switch (t.status) {
+    case STATUS.FILA:
+      return cartao(t, proxima ? '<div class="quem">próxima</div>' : "", "espera" + (proxima ? " proxima" : ""));
+    case STATUS.FAZENDO: {
+      const tempo = trabalho.get(t.codigo);
+      const barra = tempo
+        ? `<div class="barra"><span data-barra="${t.codigo}" style="width:${((tempo.total - tempo.restante) / tempo.total) * 100}%"></span></div>`
+        : "";
+      return cartao(t,
+        `<div class="quem">${nomeDoAgente(t)}</div>` +
+        `<div class="botoes-cartao"><button data-concluir="${t.codigo}">✅ Concluir</button>` +
+        `<button class="matar" data-matar="${t.codigo}">💀 Matar</button></div>${barra}`,
+        "fazendo ag-" + t.agente);
+    }
+    case STATUS.FEITO:
+      return cartao(t, `<div class="quem">✅ Feito · ${nomeDoAgente(t)}</div>`, "feito");
+    case STATUS.CANCELADA:
+      return cartao(t, `<div class="quem">🛑 Cancelada · ${nomeDoAgente(t)}</div>`, "cancelada");
+    default: // Falhou
+      return cartao(t,
+        `<div class="quem">💥 Falhou · ${nomeDoAgente(t)} não tem ${textoFerramentasComNome(t.faltando)}</div>` +
+        `<button data-retry="${t.codigo}">🔁 Tentar de novo</button>`,
+        "falhou");
+  }
+}
+
 function desenharQuadro() {
-  // Esperando = amarelo | Fazendo = cor do agente | Finalizadas: Feito = verde, Cancelada = vermelho, Falhou = cinza
   const codigosFila = sistema.backlog.paraLista();
   $("col-fila").innerHTML = codigosFila.length
-    ? codigosFila.map((c, i) => cartao(
-        sistema.tarefas.get(c),
-        i === 0 ? '<div class="quem">próxima</div>' : "",
-        "espera" + (i === 0 ? " proxima" : ""))).join("")
+    ? codigosFila.map((c, i) => cartaoDaTarefa(sistema.tarefas.get(c), { proxima: i === 0 })).join("")
     : '<div class="vazio">Nenhuma tarefa esperando</div>';
 
   $("col-fazendo").innerHTML = sistema.fazendo.length
-    ? sistema.fazendo.map((c) => {
-        const t = sistema.tarefas.get(c);
-        const tempo = trabalho.get(t.codigo);
-        const barra = tempo
-          ? `<div class="barra"><span data-barra="${t.codigo}" style="width:${((tempo.total - tempo.restante) / tempo.total) * 100}%"></span></div>`
-          : "";
-        return cartao(t,
-          `<div class="quem">${nomeDoAgente(t)}</div>` +
-          `<div class="botoes-cartao"><button data-concluir="${t.codigo}">✅ Concluir</button>` +
-          `<button class="matar" data-matar="${t.codigo}">💀 Matar</button></div>${barra}`,
-          "fazendo ag-" + t.agente);
-      }).join("")
+    ? sistema.fazendo.map((c) => cartaoDaTarefa(sistema.tarefas.get(c))).join("")
     : '<div class="vazio">Ninguém trabalhando</div>';
 
   // Finalizadas = os 3 estados finais, na ordem em que terminaram
   const finalizadas = sistema.finalizadas();
   $("col-finalizadas").innerHTML = finalizadas.length
-    ? finalizadas.map((t) => {
-        if (t.status === STATUS.FEITO) {
-          return cartao(t, `<div class="quem">✅ Feito · ${nomeDoAgente(t)}</div>`, "feito");
-        }
-        if (t.status === STATUS.CANCELADA) {
-          return cartao(t, `<div class="quem">🛑 Cancelada · ${nomeDoAgente(t)}</div>`, "cancelada");
-        }
-        return cartao(t,
-          `<div class="quem">💥 Falhou · ${nomeDoAgente(t)} não tem ${textoFerramentasComNome(t.faltando)}</div>` +
-          `<button data-retry="${t.codigo}">🔁 Tentar de novo</button>`,
-          "falhou");
-      }).join("")
+    ? finalizadas.map((t) => cartaoDaTarefa(t)).join("")
     : '<div class="vazio">Nada finalizado ainda</div>';
   $("resumo-finalizadas").textContent = finalizadas.length
     ? `✅ ${sistema.feitas.length} · 🛑 ${sistema.canceladas.length} · 💥 ${sistema.falhadas.length}`
@@ -349,41 +354,44 @@ $("dialogo-config").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close(); // clique fora do popup
 });
 
-/* ---------------- extra: busca ---------------- */
+/* ---------------- busca por código (feita pela árvore) ---------------- */
+
+let ultimaBusca = null; // texto do último código buscado
 
 $("form-busca").addEventListener("submit", (e) => {
   e.preventDefault();
   tentar(() => {
     const r = sistema.buscarPorCodigo($("busca-codigo").value);
+    ultimaBusca = $("busca-codigo").value;
     caminhoDestacado = r.caminho;
     codigoDestacado = r.encontrado ? r.codigo : null;
-    const caixa = $("resultado-busca");
-    caixa.hidden = false;
-    const caminho = r.caminho.length ? r.caminho.join(" → ") : "(árvore vazia)";
-    if (r.encontrado) {
-      const t = r.tarefa;
-      const quem = t.agente ? ` · ${nomeDoAgente(t)}` : "";
-      // mesmas cores do quadro
-      const classe = {
-        [STATUS.FILA]: "espera",
-        [STATUS.FAZENDO]: "fazendo ag-" + t.agente,
-        [STATUS.FEITO]: "feito",
-        [STATUS.CANCELADA]: "cancelada",
-        [STATUS.FALHOU]: "falhou",
-      }[t.status];
-      caixa.className = "";
-      caixa.innerHTML =
-        cartao(t, `<div class="quem">${t.status}${quem}</div>`, classe) +
-        `<div class="suave">Caminho na árvore: ${caminho}</div>`;
-    } else {
-      caixa.className = "caixa nao-achou";
-      caixa.innerHTML =
-        `<b>Código ${r.codigo} não encontrado.</b>` +
-        `<div class="suave">Caminho na árvore: ${caminho} → (vazio)</div>`;
-    }
     atualizarTudo();
   });
 });
+
+/** Mostra o resultado da busca com o cartão da tarefa, que tem os mesmos botões do quadro. */
+function desenharResultadoBusca() {
+  const caixa = $("resultado-busca");
+  if (ultimaBusca === null) {
+    caixa.hidden = true;
+    return;
+  }
+  const r = sistema.buscarPorCodigo(ultimaBusca); // percorre a árvore
+  caixa.hidden = false;
+  const caminho = r.caminho.length ? r.caminho.join(" → ") : "(árvore vazia)";
+  if (r.encontrado) {
+    const ehProxima = !sistema.backlog.vazia() && sistema.backlog.primeiro() === r.codigo;
+    caixa.className = "";
+    caixa.innerHTML =
+      cartaoDaTarefa(r.tarefa, { proxima: ehProxima }) +
+      `<div class="suave">Status: <b>${r.tarefa.status}</b> · Caminho na árvore: ${caminho} (${r.caminho.length} ${r.caminho.length === 1 ? "comparação" : "comparações"})</div>`;
+  } else {
+    caixa.className = "caixa nao-achou";
+    caixa.innerHTML =
+      `<b>Código ${r.codigo} não encontrado.</b> Nenhuma tarefa com esse código.` +
+      `<div class="suave">Caminho na árvore: ${caminho} → (vazio)</div>`;
+  }
+}
 
 /* ---------------- extra: árvore ---------------- */
 
@@ -479,6 +487,7 @@ function atualizarTudo() {
   desenharAgentes();
   desenharQuadro();
   desenharUltimoMovimento();
+  desenharResultadoBusca();
   desenharArvore();
   desenharPilha();
   desenharHistorico();

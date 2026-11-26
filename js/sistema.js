@@ -9,7 +9,8 @@
  *   Dicionário (Map)  -> código -> tarefa e código -> agente (acesso direto aos dados)
  *   Fila              -> backlog: tarefas esperando, atendidas por ordem de chegada
  *   Pilha             -> movimentações do quadro, para desfazer a última primeiro
- *   Árvore binária    -> índice dos códigos das tarefas, usado na busca por código
+ *   Árvore binária    -> índice dos códigos das tarefas: busca por código, validação de
+ *                        código repetido e localização da tarefa em concluir/cancelar/tentar de novo
  */
 
 function _dependenciasSistema() {
@@ -117,19 +118,38 @@ class Sistema {
     return min + Math.floor(Math.random() * (max - min + 1));
   }
 
+  /* ---------------- árvore: localizar e validar códigos ---------------- */
+
+  /** O código já existe? A resposta vem da busca na ÁRVORE binária. */
+  codigoExiste(codigo) {
+    return this.arvoreCodigos.buscar(codigo).encontrado;
+  }
+
+  /**
+   * Localiza uma tarefa pelo código: primeiro a ÁRVORE confirma que o código existe,
+   * depois o dicionário entrega os dados. Usado por concluir, cancelar e tentar de novo.
+   */
+  _obterTarefa(codigo) {
+    const numero = Number(codigo);
+    if (!this.codigoExiste(numero)) {
+      throw this._erro(`A tarefa ${codigo} não existe.`);
+    }
+    return this.tarefas.get(numero);
+  }
+
   /* ---------------- criar tarefa ---------------- */
 
   _definirCodigo(textoCodigo) {
     const texto = String(textoCodigo ?? "").trim();
     if (texto === "") {
-      while (this.tarefas.has(this.proximoCodigo)) this.proximoCodigo++;
+      while (this.codigoExiste(this.proximoCodigo)) this.proximoCodigo++;
       return this.proximoCodigo++;
     }
     if (!/^\d+$/.test(texto) || Number(texto) < 1) {
       throw this._erro("O código deve ser um número inteiro positivo.");
     }
     const codigo = Number(texto);
-    if (this.tarefas.has(codigo)) {
+    if (this.codigoExiste(codigo)) { // código repetido: detectado pela ÁRVORE
       throw this._erro(`O código ${codigo} já está em uso. Escolha outro ou deixe em branco.`);
     }
     return codigo;
@@ -222,10 +242,7 @@ class Sistema {
   /* ---------------- concluir ---------------- */
 
   concluirTarefa(codigo) {
-    const tarefa = this.tarefas.get(Number(codigo));
-    if (!tarefa) {
-      throw this._erro(`A tarefa ${codigo} não existe.`);
-    }
+    const tarefa = this._obterTarefa(codigo); // localizada pela ÁRVORE
     if (tarefa.status !== STATUS.FAZENDO) {
       throw this._erro(`A tarefa #${tarefa.codigo} não está em andamento (status: ${tarefa.status}).`);
     }
@@ -245,10 +262,7 @@ class Sistema {
 
   /** Mata uma tarefa em andamento: o agente fica livre e a tarefa vira "Cancelada". */
   cancelarTarefa(codigo) {
-    const tarefa = this.tarefas.get(Number(codigo));
-    if (!tarefa) {
-      throw this._erro(`A tarefa ${codigo} não existe.`);
-    }
+    const tarefa = this._obterTarefa(codigo); // localizada pela ÁRVORE
     if (tarefa.status !== STATUS.FAZENDO) {
       throw this._erro(`Só dá para cancelar uma tarefa em andamento (a #${tarefa.codigo} está: ${tarefa.status}).`);
     }
@@ -267,10 +281,7 @@ class Sistema {
 
   /** Coloca uma tarefa que falhou de volta no FINAL da fila (por exemplo, depois de configurar ferramentas). */
   tentarDeNovo(codigo) {
-    const tarefa = this.tarefas.get(Number(codigo));
-    if (!tarefa) {
-      throw this._erro(`A tarefa ${codigo} não existe.`);
-    }
+    const tarefa = this._obterTarefa(codigo); // localizada pela ÁRVORE
     if (tarefa.status !== STATUS.FALHOU) {
       throw this._erro(`Só dá para tentar de novo uma tarefa que falhou (a #${tarefa.codigo} está: ${tarefa.status}).`);
     }

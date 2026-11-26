@@ -26,6 +26,14 @@
       </details>
     </form>
 
+    <!-- BUSCA POR CÓDIGO (usa a árvore) -->
+    <form id="form-busca" class="busca-topo" novalidate>
+      <span>🔎 Buscar tarefa pelo código</span>
+      <input type="text" id="busca-codigo" inputmode="numeric" placeholder="ex.: 101" aria-label="Código para buscar">
+      <button type="submit">Buscar</button>
+    </form>
+    <div id="resultado-busca" class="caixa" hidden></div>
+
     <!-- 2. AGENTES -->
     <div id="agentes" class="agentes"></div>
 
@@ -58,17 +66,9 @@
 
     <!-- EXTRAS (fechados) -->
     <details class="extra">
-      <summary>🔎 Buscar tarefa por código</summary>
-      <form id="form-busca" class="linha" novalidate>
-        <input type="text" id="busca-codigo" inputmode="numeric" placeholder="ex.: 101" aria-label="Código para buscar">
-        <button type="submit" class="primario">Buscar</button>
-      </form>
-      <div id="resultado-busca" class="caixa" hidden></div>
-    </details>
-
-    <details class="extra">
       <summary>🌳 Árvore dos códigos</summary>
-      <p class="suave">Menores à esquerda, maiores à direita. O caminho da última busca ou inserção fica em amarelo.</p>
+      <p class="suave">É nela que a busca por código, a checagem de código repetido e as ações Concluir, Matar e Tentar de novo localizam a tarefa.
+        Menores à esquerda, maiores à direita. O caminho da última busca ou inserção fica em amarelo.</p>
       <div id="info-arvore" class="suave"></div>
       <div id="desenho-arvore" class="desenho"></div>
     </details>

@@ -325,6 +325,44 @@ function executarTestes() {
     return "Falhou → Cancelada → Feito";
   });
 
+  /* ---------- A árvore participa das funcionalidades (não é só desenho) ---------- */
+  function sistemaComEspiaNaArvore() {
+    const s = new Sistema();
+    const espiao = { buscas: 0 };
+    const original = s.arvoreCodigos.buscar.bind(s.arvoreCodigos);
+    s.arvoreCodigos.buscar = (codigo) => { espiao.buscas++; return original(codigo); };
+    return { s, espiao };
+  }
+  teste("Árvore: criar tarefa consulta a árvore para validar o código", () => {
+    const { s, espiao } = sistemaComEspiaNaArvore();
+    s.criarTarefa("A", "101");
+    igual(espiao.buscas > 0, true, "a árvore foi consultada");
+    deveFalhar(() => s.criarTarefa("B", "101"), "já está em uso");
+    return "Código repetido detectado pela busca na árvore";
+  });
+  teste("Árvore: concluir, cancelar e tentar de novo localizam a tarefa pela árvore", () => {
+    const { s, espiao } = sistemaComEspiaNaArvore();
+    s.criarTarefa("A", "101"); s.criarTarefa("B", "102", ["codigo"]); s.criarTarefa("C", "103");
+    s.proximoPasso(); // #101 com o GPTinho
+    s.proximoPasso(); // #102 falha (o Gemininho, primeiro livre, não tem código)
+    s.proximoPasso(); // #103 com o Gemininho
+    let antes = espiao.buscas;
+    s.concluirTarefa(101);
+    igual(espiao.buscas > antes, true, "concluir consultou a árvore");
+    antes = espiao.buscas;
+    s.cancelarTarefa(103);
+    igual(espiao.buscas > antes, true, "cancelar consultou a árvore");
+    antes = espiao.buscas;
+    s.tentarDeNovo(102);
+    igual(espiao.buscas > antes, true, "tentar de novo consultou a árvore");
+  });
+  teste("Árvore: código que não está na árvore não é localizado pelas ações", () => {
+    const s = new Sistema();
+    deveFalhar(() => s.concluirTarefa(555), "não existe");
+    deveFalhar(() => s.cancelarTarefa("abc"), "não existe");
+    deveFalhar(() => s.tentarDeNovo(1), "não existe");
+  });
+
   /* ---------- Sistema: cancelar ---------- */
   teste("Cancelar: tarefa em andamento vira Cancelada e o agente fica livre", () => {
     const s = new Sistema();
