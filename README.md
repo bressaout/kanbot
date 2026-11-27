@@ -64,7 +64,7 @@ cancelada é vermelha e falha é cinza.
 
 ### Validações
 
-Título obrigatório e com limite de tamanho, código inválido, **código repetido (rejeitado com
+Título obrigatório e com limite de tamanho, código inválido ou acima de 999999, **código repetido (rejeitado com
 mensagem)**, ferramenta ou nível inválido, busca por código vazio/inválido/inexistente, concluir ou
 cancelar tarefa inexistente ou fora de andamento, tentar de novo uma tarefa que não falhou,
 todos os agentes ocupados, fila vazia e pilha vazia.
@@ -77,7 +77,7 @@ css/estilo.css    aparência
 js/estruturas.js  Pilha, Fila e Árvore Binária de Busca
 js/sistema.js     regras do Kanbot (liga as estruturas)
 js/app.js         ligação entre as telas e as regras
-js/testes.js      testes automáticos (59 casos)
+js/testes.js      testes automáticos (60 casos)
 ```
 
 ## Uso de IA

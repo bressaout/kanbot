@@ -22,21 +22,30 @@ body {
   line-height: 1.45;
 }
 
-.pagina { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+.pagina { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; overflow-wrap: anywhere; } /* palavras enormes quebram em vez de alargar a página */
 h1 { font-size: 1.8rem; margin: 0 0 20px; }
 h1 small { font-size: .9rem; font-weight: 400; color: var(--suave); margin-left: 6px; }
 h2 { font-size: 1rem; margin: 0 0 10px; }
 .suave { color: var(--suave); font-size: .9rem; }
 
 /* mensagem */
+/* aviso flutuante: não empurra a página, então os botões nunca mudam de lugar quando ele aparece ou some */
 #mensagem {
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  width: max-content;
+  max-width: min(94vw, 760px);
+  padding: 10px 18px;
+  border-radius: 10px;
   font-weight: 500;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .22);
+  pointer-events: none; /* não atrapalha cliques nos botões que ficam embaixo */
 }
-#mensagem.erro { background: var(--vermelho-claro); color: var(--vermelho); }
-#mensagem.ok { background: var(--verde-claro); color: var(--verde); }
+#mensagem.erro { background: var(--vermelho-claro); color: var(--vermelho); border: 1px solid #f0b8b4; }
+#mensagem.ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #a9dcc0; }
 #mensagem[hidden] { display: none; }
 
 /* campos e botões */
@@ -152,12 +161,14 @@ dialog::backdrop { background: rgba(20, 25, 40, .5); }
 .desfazer { display: flex; align-items: center; gap: 10px; }
 
 /* 4. quadro */
-.quadro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 700px) { .quadro { grid-template-columns: 1fr; } }
+/* minmax(0, 1fr): uma palavra enorme não alarga a coluna nem a página */
+.quadro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 700px) { .quadro { grid-template-columns: minmax(0, 1fr); } }
 .resumo { margin: -4px 0 10px; }
-.coluna { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; min-height: 140px; }
+.coluna { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; min-height: 140px; min-width: 0; }
 .selo { color: var(--suave); font-weight: 400; margin-left: 4px; }
 .cartao {
+  overflow-wrap: anywhere; /* quebra palavras gigantes dentro do cartão */
   border: 1px solid var(--borda);
   border-radius: 8px;
   padding: 8px 10px;
@@ -204,8 +215,9 @@ dialog::backdrop { background: rgba(20, 25, 40, .5); }
 .item-pilha { background: var(--fundo); border: 1px solid var(--borda); border-left: 6px solid var(--cor); border-radius: 8px; padding: 8px 12px; font-size: .92rem; }
 .item-pilha.topo { font-weight: 700; box-shadow: 0 0 0 2px var(--cor); }
 
-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; table-layout: fixed; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+th:first-child, td:first-child { width: 84px; }
 th { color: var(--suave); font-weight: 600; font-size: .85rem; }
 
 .desenho { overflow-x: auto; margin-top: 10px; }

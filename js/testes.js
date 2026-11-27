@@ -160,6 +160,12 @@ function executarTestes() {
     deveFalhar(() => s.criarTarefa("A", "-5"), "inteiro positivo");
     deveFalhar(() => s.criarTarefa("A", "0"), "inteiro positivo");
   });
+  teste("Sistema: código acima de 999999 é rejeitado e 999999 é aceito", () => {
+    const s = new Sistema();
+    deveFalhar(() => s.criarTarefa("A", "1000000"), "até 999999");
+    deveFalhar(() => s.criarTarefa("A", "99999999999999999999"), "até 999999");
+    igual(s.criarTarefa("B", "999999").tarefa.codigo, 999999, "código no limite");
+  });
   teste("Sistema: códigos automáticos não colidem com os digitados", () => {
     const s = new Sistema();
     s.criarTarefa("A", "101");

@@ -51,6 +51,7 @@ const AGENTES_INICIAIS = [
 ];
 
 const TAMANHO_MAXIMO_TITULO = 60;
+const CODIGO_MAXIMO = 999999; // números maiores perdem precisão e deformam a árvore desenhada
 
 class Sistema {
   constructor() {
@@ -149,6 +150,9 @@ class Sistema {
       throw this._erro("O código deve ser um número inteiro positivo.");
     }
     const codigo = Number(texto);
+    if (codigo > CODIGO_MAXIMO) {
+      throw this._erro(`O código pode ir até ${CODIGO_MAXIMO}.`);
+    }
     if (this.codigoExiste(codigo)) { // código repetido: detectado pela ÁRVORE
       throw this._erro(`O código ${codigo} já está em uso. Escolha outro ou deixe em branco.`);
     }
